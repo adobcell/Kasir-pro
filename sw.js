@@ -1,4 +1,4 @@
-const CACHE_NAME = 'adob-cell-kasir-v10.33';
+const CACHE_NAME = 'adob-cell-kasir-v10.38';
 
 const FILES = [
   './',

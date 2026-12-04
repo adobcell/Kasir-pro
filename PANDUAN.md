@@ -130,3 +130,6 @@ Isian di Input Data (semua opsional, cukup ketuk): kunci layar (tombol Tidak ada
 - v10.31: Kasbon input untuk Admin depan, lisensi toko dengan jatah perangkat.
 - v10.32: Admin depan bisa edit nota yang belum selesai.
 - v10.33: Penguatan ID perangkat dan HWID, panduan PC.
+- v10.36: Rekap di Google Sheet disederhanakan. **Rekap Harian dihapus.** Sheet **Rekap Mingguan, Rekap Bulanan, dan Rekap Tahunan (baru)** hanya terisi untuk bulan yang sudah **ditutup bukunya** (Laporan › Tutup buku). Membuka buku kembali menghapus rekap bulan itu dari sheet. Admin depan tidak melihat rekap. Baris Rekap Harian lama otomatis ditandai terhapus; tab-nya boleh Anda hapus sendiri.
+- v10.37: Pengingat **Tutup buku** di beranda Owner (tab Input) bila ada bulan lalu yang belum ditutup, lengkap dengan peringatan unit proses, belum diambil, dan nota belum lunas. Tombol **Buka Tutup buku** langsung ke bulan itu. Penutupan tetap manual dengan PIN Owner.
+- v10.38: Katalog harga: kategori baru **IC · Micro-soldering** (reball/reflow IC CPU, repair/ganti IC eMMC, IC UFS, IC Power/PMIC, mati total berat) dan laptop (reball CPU/GPU, flash/ganti IC BIOS). Item baru otomatis ditambahkan ke katalog yang sudah ada saat Owner membuka aplikasi; harga yang sudah Anda ubah tidak ditimpa. Tampilan katalog berkelompok per kategori, dan teks WhatsApp dibuat per baris level agar mudah dibaca.
