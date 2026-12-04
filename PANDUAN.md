@@ -21,17 +21,23 @@
 **Update versi:** tempel `Code.gs` baru → *Terapkan › Kelola deployment › Edit › Versi baru* → jalankan `rapikanSemua`. Lalu unggah file aplikasi baru ke GitHub (nomor cache di `sw.js` sudah dinaikkan).
 
 ## B. Alur harian (terima unit baru)
-**Pilihan 1 — Cek dulu (default, bila kerusakan belum pasti)**
-1. Admin: Input Data → isi pelanggan, unit, keluhan, kunci layar, foto kondisi, tanda tangan → pilih **Teknisi pemeriksa** (mis. Teknisi 1) → *Simpan nota* (tanpa harga). Kirim bukti terima + tautan pantau ke WA pelanggan.
-2. Unit diserahkan ke teknisi pemeriksa. Teknisi cek dan melapor ke admin (lisan/WA).
-3. Admin: tab Nota → buka nota → **Hasil cek teknisi**: tulis temuan, tambah **tahap tindakan** dari yang paling ringan, tiap tahap diberi *Biaya ke pelanggan* + *Modal*. Contoh Oppo A5s restart: Tahap 1 “Instal ulang” Rp100.000 modal 0; Tahap 2 “Ganti IC eMMC” Rp350.000 modal 150.000. Bila perlu *Alihkan ke teknisi lain* (mis. Expert).
-4. **Kirim hasil cek (WhatsApp)** — pesan hanya memuat tindakan dan biaya (modal tidak terlihat pelanggan).
-5. Pelanggan setuju/nego → centang tahap yang disetujui (ubah biaya bila nego) → **Pakai tahap yang disetujui sebagai biaya nota**. Status otomatis *Dikerjakan*.
-6. Tahap 1 gagal? Centang tahap 2 (persetujuan baru) → tekan tombol pakai lagi → biaya nota menjadi gabungan tahap yang dicentang.
-7. Tidak bisa diperbaiki/batal setelah cek: isi **Biaya cek saja** → *Jadikan biaya nota*.
-8. Selesai → pelanggan ambil → status *Diambil* (baru saat ini omzet & bagi hasil dihitung).
+**Pilihan 1 — Nota service (default)**
+1. Input Data → pilih **🔧 Nota service**. Isi pelanggan, unit, keluhan, kunci layar, foto kondisi, tanda tangan, dan **Teknisi**.
+2. Isi **Tindakan** (mis. Ganti LCD), **Harga deal pelanggan** (mis. Rp350.000) dan **Modal part** bila ada (mis. Rp200.000). Ringkasan langsung menghitung: **Laba bersih = harga deal − modal part** (Rp150.000), lalu dibagi hasil ke teknisi dan toko otomatis.
+3. *Simpan nota*. Kirim bukti terima + tautan pantau ke WA pelanggan.
+4. Selesai → pelanggan ambil → status *Diambil* (baru saat ini omzet & bagi hasil dihitung).
 
-**Pilihan 2 — Harga sudah pasti** (ganti LCD/baterai standar): pilih *Harga sudah pasti*, isi **Tindakan**, **Biaya ke pelanggan** (harga nego akhir, sudah termasuk modal) dan **Modal**. Laba bersih = Biaya − Modal.
+**Bila harga belum ada (kerusakan belum pasti):** di Nota service, **centang “Harga belum ada, cek dulu”**.
+1. Pilih **Teknisi pemeriksa** → *Simpan nota* (tanpa harga). Unit diserahkan ke teknisi pemeriksa.
+2. Admin: tab Nota → buka nota → **Hasil cek teknisi**: tulis temuan, tambah **tahap tindakan** dari yang paling ringan, tiap tahap diberi *Biaya ke pelanggan* + *Modal*. Contoh Oppo A5s restart: Tahap 1 “Instal ulang” Rp100.000 modal 0; Tahap 2 “Ganti IC eMMC” Rp350.000 modal 150.000.
+3. **Kirim hasil cek (WhatsApp)** — pesan hanya memuat tindakan dan biaya (modal tidak terlihat pelanggan).
+4. Pelanggan setuju/nego → centang tahap yang disetujui → **Pakai tahap yang disetujui sebagai biaya nota**. Status otomatis *Dikerjakan*.
+5. Tidak bisa diperbaiki/batal setelah cek: isi **Biaya cek saja** → *Jadikan biaya nota*.
+
+**Pilihan 2 — Nota penjualan** (jual part, aksesori, HP second):
+1. Input Data → pilih **🛒 Nota penjualan**. Isi **Nama barang**, **Harga jual**, dan **Modal (harga beli)**. Bisa lebih dari satu barang (*+ Tambah barang*). IMEI/SN diisi untuk HP second.
+2. Pilih **Cara bayar** dan **Garansi** (boleh tanpa garansi). Pelanggan boleh dikosongkan.
+3. *Simpan nota*. Penjualan **langsung lunas** dan masuk pendapatan di hari itu. **Tanpa bagi hasil teknisi**: seluruh laba bersih (harga jual − modal) masuk toko. Penjualan tidak dihitung sebagai unit servis untuk bonus Admin depan.
 
 ## C. Aturan peran
 - **Owner**: semua menu, laporan, gaji, backup, pengguna.
@@ -107,7 +113,7 @@ Isian di Input Data (semua opsional, cukup ketuk): kunci layar (tombol Tidak ada
 ## M. Ringkasan fitur menurut peran
 | Fitur | Owner | Admin depan | Teknisi |
 |---|---|---|---|
-| Input Data (cek dulu / langsung) + Katalog harga | ✅ | ✅ | - |
+| Input Data (Nota service / Nota penjualan) + Katalog harga | ✅ | ✅ | - |
 | Nota: buat, cetak, WhatsApp, status | ✅ | ✅ | - |
 | Edit nota | Semua nota (+ status, bayar, teknisi, tanggal) | Hanya nota belum Selesai/Diambil (data pelanggan, keluhan, item, harga) | - |
 | Kasbon | Lihat dan kelola semua | **Input kasbon baru saja** | Lihat milik sendiri |
@@ -133,3 +139,4 @@ Isian di Input Data (semua opsional, cukup ketuk): kunci layar (tombol Tidak ada
 - v10.36: Rekap di Google Sheet disederhanakan. **Rekap Harian dihapus.** Sheet **Rekap Mingguan, Rekap Bulanan, dan Rekap Tahunan (baru)** hanya terisi untuk bulan yang sudah **ditutup bukunya** (Laporan › Tutup buku). Membuka buku kembali menghapus rekap bulan itu dari sheet. Admin depan tidak melihat rekap. Baris Rekap Harian lama otomatis ditandai terhapus; tab-nya boleh Anda hapus sendiri.
 - v10.37: Pengingat **Tutup buku** di beranda Owner (tab Input) bila ada bulan lalu yang belum ditutup, lengkap dengan peringatan unit proses, belum diambil, dan nota belum lunas. Tombol **Buka Tutup buku** langsung ke bulan itu. Penutupan tetap manual dengan PIN Owner.
 - v10.38: Katalog harga: kategori baru **IC · Micro-soldering** (reball/reflow IC CPU, repair/ganti IC eMMC, IC UFS, IC Power/PMIC, mati total berat) dan laptop (reball CPU/GPU, flash/ganti IC BIOS). Item baru otomatis ditambahkan ke katalog yang sudah ada saat Owner membuka aplikasi; harga yang sudah Anda ubah tidak ditimpa. Tampilan katalog berkelompok per kategori, dan teks WhatsApp dibuat per baris level agar mudah dibaca.
+- v10.39: Input Data kini punya **Nota service** (harga deal pelanggan, modal part, laba bersih dibagi hasil; opsi *Harga belum ada, cek dulu*) dan **Nota penjualan** (jual part, aksesori, HP second, langsung lunas, tanpa bagi hasil teknisi). Tidak perlu memperbarui Code.gs.

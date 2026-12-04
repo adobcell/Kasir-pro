@@ -407,7 +407,7 @@ function moneyFix(el){
  try{el.setSelectionRange(np,np);}catch(e){}
  return digits?+digits:0;}
 
-function newDraft(){return{customer:'',phone:'',device:'',imei:'',complaint:'',lockType:'none',lockPass:'',lockPat:[],signature:'',photos:[],pay:'Tunai',techId:'',kondisi:'',fm:newFm(),mode:'cek',items:[{type:'part',name:'',qty:1,price:'',cost:''}]};}
+function newDraft(){return{customer:'',phone:'',device:'',imei:'',complaint:'',lockType:'none',lockPass:'',lockPat:[],signature:'',photos:[],pay:'Tunai',techId:'',kondisi:'',fm:newFm(),mode:'pasti',wd:'',items:[{type:'part',name:'',qty:1,price:'',cost:''}]};}
 function newExp(){return{date:iso(new Date()),cat:CATS[0],note:'',amount:''};}
 function staff(id){return cfg.staff.find(function(s){return s.id===id;});}
 function admins(){return cfg.staff.filter(function(s){return s.role==='admin';});}
@@ -650,7 +650,7 @@ function monthStats(m){
    else a.claimCost+=+c.cost||0;}});});
  E.forEach(function(e){a.exp+=+e.amount||0;a.byCat[e.cat]=(a.byCat[e.cat]||0)+(+e.amount||0);});
  a.base=cfg.staff.reduce(function(x,s){return x+baseOf(s);},0);
- a.adminUnit=(F.length-a.refundN)*(+cfg.adminUnitFee||0);
+ a.adminUnit=(F.filter(function(t){return t.kind!=='jual';}).length-a.refundN)*(+cfg.adminUnitFee||0);
  a.adminOmzet=a.net*num(cfg.adminOmzetRate)/100;
  a.adminBonus=a.adminUnit+a.adminOmzet;
  a.rajinPool=a.shop*num(cfg.rajinRate)/100;
@@ -686,11 +686,11 @@ function kvT(k,v,W){var pre=(k+'           ').slice(0,10)+': ',pad=new Array(pre
 function notaText(t,o){
  o=o||{};var W=+PREFS.paper||32,c=calc(t),L=[],dash=new Array(W+1).join('-'),eq=new Array(W+1).join('=');
  if(!o.noHead){L=L.concat(ctr(String(cfg.shop).toUpperCase(),W));if(cfg.addr)L=L.concat(ctr(cfg.addr,W));if(cfg.phone)L=L.concat(ctr('Telp/WA '+cfg.phone,W));}
- L.push(eq,lr('NOTA SERVIS',t.no,W),eq,lr('Tanggal',fdate(t.date),W));
+ L.push(eq,lr(t.kind==='jual'?'NOTA PENJUALAN':'NOTA SERVIS',t.no,W),eq,lr('Tanggal',fdate(t.date),W));
  if(t.customer)L=L.concat(kvT('Pelanggan',t.customer,W));
  if(t.phone)L=L.concat(kvT('No. HP',maskPhone(t.phone),W));
- L.push(lr('Teknisi',techName(t.techId),W),dash,'DATA UNIT');
- if(t.device)L=L.concat(kvT('Perangkat',t.device,W));
+ L.push(lr(t.kind==='jual'?'Dijual oleh':'Teknisi',techName(t.techId),W),dash,t.kind==='jual'?'DATA BARANG':'DATA UNIT');
+ if(t.device)L=L.concat(kvT(t.kind==='jual'?'Barang':'Perangkat',t.device,W));
  if(t.imei)L=L.concat(kvT('IMEI/SN',t.imei,W));
  if(t.complaint)L=L.concat(kvT('Keluhan',t.complaint,W));
  if(t.kondisi)L=L.concat(kvT('Kondisi',t.kondisi,W));
@@ -740,11 +740,11 @@ function drawNota0(t){
  var lg=logoImg();if(lg){var lz=logoSize(lg,W,CW);x.drawImage(lg,Math.round((W-lz.w)/2),y,lz.w,lz.h);y+=lz.h+10;}
  cen(String(cfg.shop).toUpperCase(),'800',26,DISP,30);
  if(cfg.addr)cen(cfg.addr,'600',14,SANS,18);if(cfg.phone)cen('Telp/WA '+cfg.phone,'700',14,SANS,18);
- y+=6;solid(3);bar('NOTA SERVIS',t.no);
- kv('Tanggal',fdate(t.date));kv('Pelanggan',t.customer);kv('No. HP',maskPhone(t.phone));kv('Teknisi',techName(t.techId));
- y+=2;dash();sec('DATA UNIT');kv('Perangkat',t.device);kv('IMEI / SN',t.imei);kv('Keluhan',t.complaint);kv('Kondisi awal',t.kondisi);fmPrint(t).forEach(function(l){kv(l[2],l[1]);});
+ y+=6;solid(3);bar(t.kind==='jual'?'NOTA PENJUALAN':'NOTA SERVIS',t.no);
+ kv('Tanggal',fdate(t.date));kv('Pelanggan',t.customer);kv('No. HP',maskPhone(t.phone));kv(t.kind==='jual'?'Dijual oleh':'Teknisi',techName(t.techId));
+ y+=2;dash();sec(t.kind==='jual'?'DATA BARANG':'DATA UNIT');kv(t.kind==='jual'?'Barang':'Perangkat',t.device);kv('IMEI / SN',t.imei);kv('Keluhan',t.complaint);kv('Kondisi awal',t.kondisi);fmPrint(t).forEach(function(l){kv(l[2],l[1]);});
  if(t.lockType&&t.lockType!=='none')kv('Kunci layar',lockLabel(t));
- y+=2;dash();sec('RINCIAN PEKERJAAN');
+ y+=2;dash();sec(t.kind==='jual'?'RINCIAN PENJUALAN':'RINCIAN PEKERJAAN');
  (t.items||[]).forEach(function(i){var q=+i.qty||1;
   setF('700',15,SANS);x.textAlign='left';lines(i.name,CW).forEach(function(l){x.fillText(l,M,y);y+=fs(20);});
   setF('700',15,MONO);x.textAlign='left';x.fillText(q+' x '+nm(i.price),M+8,y);
@@ -754,7 +754,7 @@ function drawNota0(t){
  setF('700',15,SANS);x.textAlign='left';x.fillText('Pembayaran',M,y);setF('800',15,SANS);x.textAlign='right';x.fillText(t.pay||'-',W-M,y);y+=fs(22);
  if(isActive(t)&&(Array.isArray(t.payments)||t.pay==='Belum bayar')&&owing(t)>0){setF('700',15,SANS);x.textAlign='left';x.fillText('Dibayar',M,y);x.textAlign='right';x.fillText('Rp '+nm(paidAmt(t)),W-M,y);y+=fs(22);setF('800',16,DISP);x.textAlign='left';x.fillText('SISA TAGIHAN',M,y);x.textAlign='right';x.fillText('Rp '+nm(owing(t)),W-M,y);y+=fs(26);}
  solid(2);
- if(+t.warrantyDays>0){var y0=y;y+=8;cen('GARANSI '+t.warrantyDays+' HARI','800',12,DISP,16,6);cen('Berlaku sejak pekerjaan selesai','600',10,SANS,13,6);
+ if(+t.warrantyDays>0){var y0=y;y+=8;cen('GARANSI '+t.warrantyDays+' HARI','800',12,DISP,16,6);cen(t.kind==='jual'?'Berlaku sejak tanggal pembelian':'Berlaku sejak pekerjaan selesai','600',10,SANS,13,6);
   if(cfg.terms)cen(cfg.terms,'600',10,SANS,13,6);y+=6;x.lineWidth=2;x.strokeRect(M,y0,CW,y-y0);y+=14;}
  if(t.signature){var im=sigImg(t.signature);y+=4;sec('TANDA TANGAN PELANGGAN');if(im){x.drawImage(im,M,y,150,50);y+=56;}}
  var tl=trkLink(t);
@@ -891,8 +891,13 @@ function splitLedger(c,name){
  '<div class="ln"><span>Fee unit teknisi ('+pct(c.fee)+' × toko awal)</span><span class="num">'+rp(c.feeAmt)+'</span></div>'+
  '<div class="ln tot"><span>Total teknisi</span><span class="num pos">'+rp(c.tech)+'</span></div>'+
  '<div class="ln tot"><span>Sisa toko</span><span class="num">'+rp(c.shop)+'</span></div></div>';}
-function sumHTML(){if(draft.mode==='cek')return'<h3 style="margin-bottom:6px">Ringkasan</h3><span class="small muted">Belum ada biaya. Biaya diisi setelah teknisi selesai cek (di tab Nota › Hasil cek teknisi).</span>';var t=staff(draft.techId),c=calc({items:draft.items,techId:draft.techId});
- return'<h3 style="margin-bottom:6px">Ringkasan &amp; pembagian</h3><div class="ledger"><div class="ln"><span>Jasa</span><span class="num">'+rp(c.jasa)+'</span></div><div class="ln"><span>Biaya tindakan (termasuk modal)</span><span class="num">'+rp(c.partRev)+'</span></div></div>'+splitLedger(c,t?t.name:'');}
+function sumHTML(){
+ if(draft.mode==='cek')return'<h3 style="margin-bottom:6px">Ringkasan</h3><span class="small muted">Belum ada harga. Harga deal diisi setelah teknisi selesai cek (di tab Nota › Hasil cek teknisi).</span>';
+ var t=staff(draft.techId);
+ if(draft.mode==='jual'){var cj=calc({items:draft.items,techId:draft.techId,share:0,fee:0});
+  return'<h3 style="margin-bottom:6px">Ringkasan penjualan</h3><div class="ledger"><div class="ln"><span>Total penjualan</span><span class="num">'+rp(cj.total)+'</span></div>'+(isFront()?'':'<div class="ln"><span>Modal barang</span><span class="num">− '+rp(cj.partCost)+'</span></div><div class="ln tot"><span>Laba bersih (masuk toko)</span><span class="num pos">'+rp(cj.net)+'</span></div>')+'</div>';}
+ var c=calc({items:draft.items,techId:draft.techId});
+ return'<h3 style="margin-bottom:6px">Ringkasan &amp; pembagian</h3>'+splitLedger(c,t?t.name:'');}
 function printBtns(t){var pr=btSupported();
  return'<div class="row">'+(pr?'<button class="btn pri sm" data-act="print" data-v="'+t.id+'">Cetak ke printer</button>':'')+'<button class="btn sm'+(pr?'':' pri')+'" data-act="share-img" data-v="'+t.id+'">Bagikan gambar nota</button><button class="btn sm" data-act="dl-img" data-v="'+t.id+'">Unduh PNG</button><button class="btn sm" data-act="copy-tx" data-v="'+t.id+'">Salin teks</button></div>';}
 
@@ -918,7 +923,7 @@ function vKasir(){
   h+='<section class="card stack"><div class="row sb"><h2>Nota '+esc(lastSaved.no)+' tersimpan</h2><button class="linkbtn" data-act="close-nota">Tutup</button></div>'+
   (u?'<img class="notaimg" alt="Pratinjau nota" src="'+u+'">':'<pre class="nota">'+esc(notaText(lastSaved))+'</pre>')+printBtns(lastSaved)+
   '<div class="row"><a class="btn sm pri" href="'+waLink(lastSaved,msgText(lastSaved,'terima'))+'" target="_blank" rel="noopener">Kirim bukti terima (WhatsApp)</a></div>'+
-  '<span class="muted small">'+((lastSaved.items||[]).length?'Pembayaran, garansi, dan status diatur di menu Nota › buka nota ini.':'Unit diserahkan ke teknisi pemeriksa. Setelah dicek, isi Hasil cek di menu Nota › buka nota ini.')+'</span></section>';}
+  '<span class="muted small">'+(lastSaved.kind==='jual'?'Penjualan tercatat lunas. Ubah lewat menu Nota › buka nota ini bila perlu.':(lastSaved.items||[]).length?'Pembayaran, garansi, dan status diatur di menu Nota › buka nota ini.':'Unit diserahkan ke teknisi pemeriksa. Setelah dicek, isi Hasil cek di menu Nota › buka nota ini.')+'</span></section>';}
  var cl=custList();
  h+=setupCard()+tbRemind()+frontTodo();
  h+='<section class="card stack formcard"><div class="row sb"><h2>Nota baru</h2><span class="num muted small">'+esc(nextNo(iso(new Date())))+'</span></div>'+
@@ -927,23 +932,23 @@ function vKasir(){
  '<label class="f">No. HP / WhatsApp<input id="d-phone" type="tel" inputmode="tel" data-d="phone" value="'+esc(draft.phone)+'" placeholder="08xxxxxxxxxx" autocomplete="off"></label></div>'+
  '<datalist id="cust-list">'+cl.map(function(c){return'<option value="'+esc(c.name)+'" label="'+esc(c.phone)+'"></option>';}).join('')+'</datalist>'+
  (CANPICK?'<div><button class="btn sm" data-act="pick-contact">Ambil dari kontak HP</button></div>':'')+
- '<div class="sect">Data unit</div><div class="grid">'+
+ (draft.mode==='jual'?jualUnit():'<div class="sect">Data unit</div><div class="grid">'+
  '<label class="f">Perangkat<input id="d-device" data-d="device" value="'+esc(draft.device)+'" placeholder="cth. Samsung A32" autocomplete="off"></label>'+
  '<label class="f">IMEI / Serial Number<input id="d-imei" data-d="imei" value="'+esc(draft.imei)+'" placeholder="Opsional" autocomplete="off"></label></div>'+
  '<label class="f">Keluhan<textarea id="d-complaint" data-d="complaint" placeholder="cth. LCD pecah, touchscreen tidak merespons">'+esc(draft.complaint)+'</textarea></label>'+
  '<div class="grid">'+lockBtns()+
  (draft.lockType==='pass'?'<label class="f">Sandi / PIN (internal)<input id="d-lockpass" data-d="lockPass" value="'+esc(draft.lockPass)+'" autocomplete="off"></label>':'')+'</div>'+
  (draft.lockType==='pattern'?'<div class="stack"><span class="muted small">Ketuk titik sesuai urutan pola (hanya internal).</span><div class="pat">'+[1,2,3,4,5,6,7,8,9].map(function(n){var k=draft.lockPat.indexOf(n);return'<button data-act="pat" data-v="'+n+'" aria-pressed="'+(k>=0)+'">'+(k>=0?(k+1):'•')+'</button>';}).join('')+'</div><div class="row"><span class="small">Urutan: <b class="num">'+(draft.lockPat.length?draft.lockPat.join(' → '):'belum diisi')+'</b></span><button class="linkbtn" data-act="pat-clear">Ulangi pola</button></div></div>':'')+
- fmForm('')+'<div class="sect">'+(draft.mode==='cek'?'Pemeriksaan':'Pengerjaan')+'</div><label class="f">'+(draft.mode==='cek'?'Teknisi pemeriksa':'Teknisi')+'<select id="d-tech" data-d="techId">'+T.map(function(s){return'<option value="'+s.id+'"'+(s.id===draft.techId?' selected':'')+'>'+esc(slabel(s))+(isFront()?'':' · '+(s.pay==='gaji'?'gaji pokok':'bagi hasil '+pct(s.share)+' + fee '+pct(s.fee)))+'</option>';}).join('')+'</select></label>'+
- (draft.mode==='cek'?cekInfo():'')+(draft.mode==='cek'?[]:draft.items).map(function(it,i){var p=it.type==='part';
-  return'<div class="item"><div class="item-h"><span class="tag '+it.type+'">'+(p?'Tindakan / sparepart':'Jasa')+'</span><button class="linkbtn" data-act="rm-item" data-i="'+i+'">Hapus baris</button></div><div class="item-g">'+
-  '<label class="f f-name">Nama<input id="it-'+i+'-name" data-i="'+i+'" data-k="name" value="'+esc(it.name)+'" placeholder="'+(p?'cth. Ganti LCD Oppo A5s':'cth. Ganti LCD')+'" autocomplete="off"></label>'+
+ fmForm(''))+'<div class="sect">'+(draft.mode==='jual'?'Penjualan':draft.mode==='cek'?'Pemeriksaan':'Pengerjaan')+'</div><label class="f">'+(draft.mode==='jual'?'Dijual oleh':draft.mode==='cek'?'Teknisi pemeriksa':'Teknisi')+'<select id="d-tech" data-d="techId">'+T.map(function(s){return'<option value="'+s.id+'"'+(s.id===draft.techId?' selected':'')+'>'+esc(slabel(s))+(isFront()||draft.mode==='jual'?'':' · '+(s.pay==='gaji'?'gaji pokok':'bagi hasil '+pct(s.share)+' + fee '+pct(s.fee)))+'</option>';}).join('')+'</select></label>'+
+ (draft.mode==='cek'?cekInfo():'')+(draft.mode==='cek'?[]:draft.items).map(function(it,i){var p=it.type==='part',J=draft.mode==='jual';
+  return'<div class="item"><div class="item-h"><span class="tag '+it.type+'">'+(J?'Barang':p?'Tindakan / sparepart':'Jasa')+'</span><button class="linkbtn" data-act="rm-item" data-i="'+i+'">Hapus baris</button></div><div class="item-g">'+
+  '<label class="f f-name">'+(J?'Nama barang':'Tindakan')+'<input id="it-'+i+'-name" data-i="'+i+'" data-k="name" value="'+esc(it.name)+'" placeholder="'+(J?'cth. LCD Oppo A5s, atau HP second':p?'cth. Ganti LCD Oppo A5s':'cth. Ganti LCD')+'" autocomplete="off"></label>'+
   '<label class="f">Jumlah<input id="it-'+i+'-qty" type="number" inputmode="numeric" min="1" data-i="'+i+'" data-k="qty" value="'+esc(it.qty)+'"></label>'+
-  '<label class="f">'+(p?'Biaya ke pelanggan':'Harga jual')+moneyBox('id="it-'+i+'-price" data-i="'+i+'" data-k="price"',it.price)+'</label>'+
+  '<label class="f">'+(J?'Harga jual':p?'Harga deal pelanggan':'Harga jual')+moneyBox('id="it-'+i+'-price" data-i="'+i+'" data-k="price"',it.price)+'</label>'+
   (p?partCostCell(it,i):'')+(p?stkPicker(it,i):'')+'</div></div>';}).join('')+
- (draft.mode==='cek'?'':'<div class="row"><button class="btn" data-act="add-part">+ Tambah baris</button><button class="btn" data-act="kat-open" data-t="draft">📋 Katalog harga</button></div>')+
- draftPhotos()+'<div class="sect">Tanda tangan pelanggan</div><div class="sigbox"><div class="small muted">Pelanggan menggores tanda tangan di kotak ini (bukti persetujuan biaya, risiko data, dan SOP).</div>'+
- '<canvas id="sig-canvas" class="sigcanvas"></canvas><div><button class="linkbtn" data-act="sig-clear">Hapus tanda tangan</button></div></div></section>'+
+ (draft.mode==='cek'?'':'<div class="row"><button class="btn" data-act="add-part">'+(draft.mode==='jual'?'+ Tambah barang':'+ Tambah baris')+'</button>'+(draft.mode==='jual'?'':'<button class="btn" data-act="kat-open" data-t="draft">📋 Katalog harga</button>')+'</div>'+(draft.mode==='pasti'?'<span class="small muted">Harga deal = yang dibayar pelanggan. Modal part dikurangkan dulu, sisanya laba bersih yang dibagi hasil.</span>':''))+
+ (draft.mode==='jual'?jualExtra():draftPhotos()+'<div class="sect">Tanda tangan pelanggan</div><div class="sigbox"><div class="small muted">Pelanggan menggores tanda tangan di kotak ini (bukti persetujuan biaya, risiko data, dan SOP).</div>'+
+ '<canvas id="sig-canvas" class="sigcanvas"></canvas><div><button class="linkbtn" data-act="sig-clear">Hapus tanda tangan</button></div></div>')+'</section>'+
  '<section class="card" id="sum">'+sumHTML()+'</section>'+
  '<div class="savebar"><button class="btn pri" data-act="save-tx">💾 Simpan nota'+(PREFS.autoPrint?' dan cetak':'')+'</button></div>'+
  '<span class="muted small" style="text-align:center;display:block">Pembayaran &amp; garansi diatur di menu Nota setelah nota tersimpan.</span>';
@@ -1221,7 +1226,7 @@ function tertibHTML(){var t=TT();
  '<h3>5. Tahapan sanksi</h3><ul><li><b>Tahap 1</b> telat melebihi batas atau meja berantakan: teguran lisan.</li><li><b>Tahap 2</b> berulang atau izin mendadak berulang: surat peringatan 1 dan bonus rajin hangus.</li><li><b>Tahap 3</b> pelanggaran lanjutan atau alpa: surat peringatan 2.</li><li><b>Tahap 4</b> membuka data pelanggan, mengambil uang di luar prosedur, menyembunyikan kerusakan: ganti kerugian, pemutusan kerja, dapat diproses hukum.</li></ul>'+
  '<div class="box" style="margin-top:12px"><strong>💪 Semangat, tim '+esc(cfg.shop)+'!</strong><span>“Setiap HP yang hidup kembali adalah satu hari pelanggan yang terselamatkan. Itu hasil tangan kalian.”</span><span class="small">Rapi hari ini berarti dipercaya besok. Salah itu manusiawi, menyembunyikan salah yang merugikan. Tim yang kompak lebih kuat dari teknisi paling jago sendirian. Penghasilan kita tumbuh saat toko tumbuh, dan toko tumbuh saat pelanggan puas. Terima kasih sudah bekerja jujur, rapi, dan sepenuh hati. 🚀</span></div></div>';}
 function vTertib(){return'<section class="card">'+tertibHTML()+'</section>';}
-function sopFront(){return'<div style="line-height:1.65"><h3>Tugas Admin depan</h3><ul><li>Terima unit di tab Input Data: data pelanggan, perangkat, kelengkapan, kondisi fisik, foto, dan tanda tangan. Pilih <b>Cek dulu</b> bila kerusakan belum pasti (serahkan ke teknisi pemeriksa), atau <b>Harga sudah pasti</b> bila jelas.</li><li>Setelah teknisi mengecek, isi <b>Hasil cek teknisi</b> di nota, kirim ke pelanggan lewat WhatsApp, lalu catat tahap yang disetujui (atau hasil nego) sebagai biaya nota. Status menjadi Dikerjakan.</li><li>Unit selesai: hubungi pelanggan. Terima pembayaran, cetak nota, lalu ubah status menjadi <b>Diambil</b>.</li><li>Garansi: catat klaim dengan sopan dan jelas. Persetujuan klaim, refund, dan perubahan biaya nota yang sudah selesai ada di tangan Owner.</li></ul><h3>Batas akses</h3><ul><li>Admin tidak melihat gaji, kasbon, biaya toko, laporan keuangan, laba, atau tarif bagi hasil, tidak mengelola pengguna/perangkat, dan tidak mengubah pengaturan toko. Absen, stok (lihat saja), dan printer tetap boleh dipakai.</li><li>Membatalkan atau mengubah nota yang sudah selesai/diambil wajib PIN Owner. Hapus permanen hanya Owner.</li></ul></div>';}
+function sopFront(){return'<div style="line-height:1.65"><h3>Tugas Admin depan</h3><ul><li>Terima unit di tab Input Data: data pelanggan, perangkat, kelengkapan, kondisi fisik, foto, dan tanda tangan. Pilih <b>Nota service</b> (isi harga deal pelanggan dan modal part; centang <b>Harga belum ada, cek dulu</b> bila kerusakan belum pasti), atau <b>Nota penjualan</b> untuk jual part, aksesori, atau HP second.</li><li>Setelah teknisi mengecek, isi <b>Hasil cek teknisi</b> di nota, kirim ke pelanggan lewat WhatsApp, lalu catat tahap yang disetujui (atau hasil nego) sebagai biaya nota. Status menjadi Dikerjakan.</li><li>Unit selesai: hubungi pelanggan. Terima pembayaran, cetak nota, lalu ubah status menjadi <b>Diambil</b>.</li><li>Garansi: catat klaim dengan sopan dan jelas. Persetujuan klaim, refund, dan perubahan biaya nota yang sudah selesai ada di tangan Owner.</li></ul><h3>Batas akses</h3><ul><li>Admin tidak melihat gaji, kasbon, biaya toko, laporan keuangan, laba, atau tarif bagi hasil, tidak mengelola pengguna/perangkat, dan tidak mengubah pengaturan toko. Absen, stok (lihat saja), dan printer tetap boleh dipakai.</li><li>Membatalkan atau mengubah nota yang sudah selesai/diambil wajib PIN Owner. Hapus permanen hanya Owner.</li></ul></div>';}
 function vFrontKasbon(){
  if(!kasD.staff||!staff(kasD.staff)){var s0=cfg.staff[0];kasD.staff=s0?s0.id:'';}
  kasD.kind='kasbon';var td=iso(new Date()),am=+kasD.amount||0;
@@ -1238,7 +1243,7 @@ function sopTeknisi(){
  var me=isTech()?staff(AUTH.staffId):null,s=me||{share:0,fee:0},lv=s.role==='expert'?'Expert (Lv.3)':'Interface (Lv.2)';
  return'<div style="line-height:1.65">'+
  '<h3>1. Etika &amp; data pelanggan</h3><ul><li>Sopan, jujur, dan bertanggung jawab kepada pelanggan dan rekan kerja.</li><li>Dilarang membuka, menyalin, memotret, atau menyebarkan data pelanggan (chat, galeri, kontak, sandi). Pelanggaran dapat diproses hukum (UU PDP No. 27/2022).</li><li>Pola/PIN pelanggan hanya untuk uji perbaikan dan <b>wajib dihapus setelah unit selesai</b>.</li><li>Dilarang menerima tip atau pembayaran di luar nota resmi.</li></ul>'+
- '<h3>2. Alur kerja unit</h3><ul><li>Status nota: Diterima → Dikerjakan → Menunggu konfirmasi → Selesai → Diambil. Perbarui status tepat waktu.</li><li>Unit yang kerusakannya belum pasti diterima dengan mode <b>Cek dulu</b> (tanpa harga). Teknisi pemeriksa mengecek, admin mengisi Hasil cek + tahap tindakan, pelanggan menyetujui tahap, baru dikerjakan.</li><li>Lakukan diagnosa dan catat temuan sebelum eksekusi. Biaya tambahan di luar estimasi <b>hanya dikerjakan setelah pelanggan setuju</b> lewat admin.</li><li>Foto kondisi unit sebelum dibongkar. Simpan komponen lama sampai unit diambil.</li><li>Satu unit satu nampan: jangan mencampur komponen antar unit.</li></ul>'+
+ '<h3>2. Alur kerja unit</h3><ul><li>Status nota: Diterima → Dikerjakan → Menunggu konfirmasi → Selesai → Diambil. Perbarui status tepat waktu.</li><li>Unit yang kerusakannya belum pasti diterima dengan mencentang <b>Harga belum ada, cek dulu</b> di Nota service (tanpa harga). Teknisi pemeriksa mengecek, admin mengisi Hasil cek + tahap tindakan, pelanggan menyetujui tahap, baru dikerjakan.</li><li>Lakukan diagnosa dan catat temuan sebelum eksekusi. Biaya tambahan di luar estimasi <b>hanya dikerjakan setelah pelanggan setuju</b> lewat admin.</li><li>Foto kondisi unit sebelum dibongkar. Simpan komponen lama sampai unit diambil.</li><li>Satu unit satu nampan: jangan mencampur komponen antar unit.</li></ul>'+
  '<h3>3. Standar mutu (QC)</h3><ul><li>Sebelum diserahkan ke admin, uji: layar &amp; sentuh, kamera, sinyal/WiFi/Bluetooth, charger, speaker, mic, sensor dasar.</li><li>Unit yang kembali karena pekerjaan yang sama (rework) tercatat sebagai klaim garansi dan memengaruhi bonus rajin.</li></ul>'+
  '<h3>4. Keselamatan kerja</h3><ul><li>Pakai kacamata dan sarung tangan saat hot air atau solder. Pastikan ruangan berventilasi.</li><li>Baterai kembung, bocor, atau panas: jauhkan dari panas dan benda tajam, jangan ditekan. Lapor ke Owner.</li><li>Cabut baterai sebelum membongkar board. Pakai gelang atau alas anti-statis bila tersedia.</li><li>Kecelakaan kerja (luka, sengatan, korsleting) segera dilaporkan dan diberi pertolongan pertama.</li></ul>'+
  '<h3>5. Kerusakan &amp; kelalaian</h3><ul><li>Unit rusak karena kelalaian: <b>lapor ke Owner saat itu juga</b>. Menutupi kesalahan membuat sanksi lebih berat.</li><li>Nilai ganti rugi dihitung dari bukti kerusakan dan dibicarakan bersama. Pemotongan bagi hasil sesuai nilai kerusakan dan tidak boleh merugikan secara sepihak.</li></ul>'+
@@ -1590,14 +1595,16 @@ function shareImg(t){preSig(t).then(function(){var cv;try{cv=drawNota(t);}catch(
   else download('nota-'+t.no+'.png',b);},'image/png');});}
 function saveTx(){
  var items=(draft.mode==='cek'?[]:draft.items).filter(function(i){return String(i.name).trim()&&(+i.price||0)>0;}).map(function(i){return{type:i.type,name:String(i.name).trim(),qty:Math.max(1,+i.qty||1),price:+i.price||0,cost:i.type==='part'?((i.sid&&isFront()&&i.cost==null)?null:(+i.cost||0)):0,sid:(i.type==='part'&&i.sid)?i.sid:undefined};});
- if(!draft.device.trim()){toast('Mohon isi nama perangkat.');return;}
- if(!items.length&&draft.mode!=='cek'){toast('Isi tindakan dan biaya, atau pilih "Cek dulu".');return;}
+ if(draft.mode==='jual'&&!draft.device.trim()&&items.length)draft.device=items.map(function(i){return i.name;}).join(', ').slice(0,90);
+ if(!draft.device.trim()){toast(draft.mode==='jual'?'Mohon isi nama barang.':'Mohon isi nama perangkat.');return;}
+ if(!items.length&&draft.mode!=='cek'){toast(draft.mode==='jual'?'Isi nama barang dan harga jual.':'Isi tindakan dan harga deal, atau centang "Harga belum ada, cek dulu".');return;}
  if(!draft.techId){toast('Pilih teknisi terlebih dahulu.');return;}
  var d=iso(new Date()),s=staff(draft.techId);month=d.slice(0,7);day=d;dayAuto=true;
- var nid=uid(),phs=[];(draft.photos||[]).forEach(function(d0,k0){phs.push({n:k0+1,at:d});PIC[picKey(nid,k0+1)]=d0;picPutLocal(picKey(nid,k0+1),d0);});
+ var nid=uid(),phs=[];(draft.mode==='jual'?[]:(draft.photos||[])).forEach(function(d0,k0){phs.push({n:k0+1,at:d});PIC[picKey(nid,k0+1)]=d0;picPutLocal(picKey(nid,k0+1),d0);});
  var t={id:nid,trk:trkCode(),photos:phs,no:nextNo(d),ts:new Date().toISOString(),date:d,customer:draft.customer.trim(),phone:draft.phone.trim(),device:draft.device.trim(),imei:draft.imei.trim(),complaint:draft.complaint.trim(),kondisi:(draft.kondisi||'').trim(),fm:draft.fm,
   lockType:draft.lockType,lockPass:draft.lockType==='pass'?draft.lockPass:'',lockPat:draft.lockType==='pattern'?draft.lockPat:[],signature:draft.signature||'',
-  techId:draft.techId,share:isFront()?null:(s?num(s.share):0),fee:isFront()?null:(s?num(s.fee):0),pay:draft.pay||'Tunai',items:items,status:'Diterima',diag:draft.mode==='cek'?{temuan:'',tahap:[]}:undefined,warrantyDays:+cfg.warrantyDays||0,claims:[]};
+  techId:draft.techId,share:draft.mode==='jual'?0:(isFront()?null:(s?num(s.share):0)),fee:draft.mode==='jual'?0:(isFront()?null:(s?num(s.fee):0)),pay:draft.pay||'Tunai',items:items,status:draft.mode==='jual'?'Diambil':'Diterima',diag:draft.mode==='cek'?{temuan:'',tahap:[]}:undefined,warrantyDays:draft.mode==='jual'?((draft.wd===''||draft.wd==null)?(+cfg.warrantyDays||0):(+draft.wd||0)):(+cfg.warrantyDays||0),claims:[]};
+ if(draft.mode==='jual'){t.kind='jual';t.doneDate=d;t.pickDate=d;t.complaint='';t.kondisi='';t.lockType='none';t.lockPass='';t.lockPat=[];t.signature='';}
  put('tx',t);t=DOCS['tx/'+t.id];lastSaved=t;logAct('Nota dibuat',t.no+' · '+t.device+' · '+rp(calc(t).total)+(isFront()?' (admin depan)':''));if(phs.length)picSync();var tid=draft.techId,md0=draft.mode;draft=newDraft();draft.techId=tid;draft.mode=md0;render();window.scrollTo(0,0);
  if(PREFS.autoPrint&&btSupported())printTx(t);else toast('Nota tersimpan.');}
 function sampleData(){
@@ -2676,14 +2683,23 @@ var BRAND_NETRAL=0,DEF_SHOP='ADOB CELL';
 /* ===== v9: alur terima unit (cek dulu), hasil cek bertahap, biaya = harga + modal ===== */
 function newPart(){return{type:'part',name:'',qty:1,price:'',cost:''};}
 function modeToggle(){
- var c=draft.mode==='cek';
- return'<div class="seg" role="group" aria-label="Cara input">'+
-  '<button data-act="set-mode" data-v="cek" aria-pressed="'+c+'">Cek dulu (belum ada harga)</button>'+
-  '<button data-act="set-mode" data-v="pasti" aria-pressed="'+(!c)+'">Harga sudah pasti</button></div>'+
-  '<details class="box"><summary><b>Mana yang dipilih?</b></summary><div class="small stack" style="margin-top:6px">'+
-  '<span><b>Cek dulu</b> (disarankan bila kerusakan belum pasti): catat keluhan, pilih teknisi pemeriksa, simpan tanpa harga. Teknisi cek unit → admin isi <i>Hasil cek</i> di nota (temuan + tahap tindakan + biaya) → kirim ke pelanggan lewat WhatsApp → setelah setuju, tahap dipakai sebagai biaya nota.</span>'+
-  '<span><b>Harga sudah pasti</b> (ganti LCD/baterai biasa, kerusakan sudah jelas): isi tindakan, biaya kesepakatan, dan modal langsung.</span>'+
-  '<span class="muted">Biaya = harga akhir yang disepakati dengan pelanggan (sudah termasuk modal sparepart). Laba bersih dihitung otomatis = biaya − modal.</span></div></details>';}
+ var j=draft.mode==='jual',c=draft.mode==='cek';
+ return'<div class="seg" role="group" aria-label="Jenis nota">'+
+  '<button data-act="set-mode" data-v="pasti" aria-pressed="'+(!j)+'">🔧 Nota service</button>'+
+  '<button data-act="set-mode" data-v="jual" aria-pressed="'+j+'">🛒 Nota penjualan</button></div>'+
+  (j?'<span class="small muted">Untuk jual sparepart, aksesori, HP second, dan barang lain. Langsung lunas dan tercatat sebagai pendapatan hari ini.</span>':
+   '<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-act="set-mode" data-v="'+(c?'pasti':'cek')+'"'+(c?' checked':'')+'> <span class="small">Harga belum ada, cek dulu (simpan tanpa harga)</span></label>')+
+  '<details class="box"><summary><b>Cara pakai</b></summary><div class="small stack" style="margin-top:6px">'+
+  '<span><b>Nota service</b>: isi tindakan (cth. Ganti LCD), <b>harga deal pelanggan</b> (cth. 350.000), dan <b>modal part</b> bila ada. Laba bersih = harga deal − modal part. Laba bersih itu dibagi hasil ke teknisi dan toko otomatis.</span>'+
+  '<span><b>Harga belum ada, cek dulu</b> (kerusakan belum pasti): catat keluhan, pilih teknisi pemeriksa, simpan tanpa harga. Teknisi cek unit → admin isi <i>Hasil cek</i> di nota (temuan + tahap tindakan + biaya) → kirim ke pelanggan lewat WhatsApp → setelah setuju, tahap dipakai sebagai biaya nota.</span>'+
+  '<span><b>Nota penjualan</b>: jual part, aksesori, HP second. Isi nama barang, harga jual, dan modal (harga beli). Tanpa bagi hasil teknisi, seluruh laba masuk toko.</span></div></details>';}
+function jualUnit(){return'<div class="sect">Barang</div><div class="grid">'+
+ '<label class="f">Nama barang / ringkasan<input id="d-device" data-d="device" value="'+esc(draft.device)+'" placeholder="cth. HP second Samsung A32 128GB" autocomplete="off"></label>'+
+ '<label class="f">IMEI / Serial Number<input id="d-imei" data-d="imei" value="'+esc(draft.imei)+'" placeholder="Opsional (untuk HP second)" autocomplete="off"></label></div>';}
+function jualExtra(){var wv=(draft.wd===''||draft.wd==null)?(+cfg.warrantyDays||0):(+draft.wd||0);
+ return'<div class="sect">Pembayaran</div><div class="grid">'+
+ '<label class="f">Cara bayar<select id="d-pay" data-d="pay">'+PAYS.filter(function(p){return p!=='Belum bayar';}).map(function(p){return'<option'+(p===(draft.pay||'Tunai')?' selected':'')+'>'+esc(p)+'</option>';}).join('')+'</select></label>'+
+ '<label class="f">Garansi<select id="d-wd" data-d="wd">'+WARRS.map(function(n){return'<option value="'+n+'"'+(n===wv?' selected':'')+'>'+(n?n+' hari':'Tanpa garansi')+'</option>';}).join('')+'</select></label></div>';}
 function cekInfo(){return'<div class="box"><span class="small">Unit disimpan <b>tanpa harga</b>. Setelah teknisi pemeriksa selesai cek, buka nota ini di tab Nota lalu isi <b>Hasil cek teknisi</b>.</span></div>';}
 function dgOf(t){if(!t.diag)t.diag={temuan:'',tahap:[]};if(!t.diag.tahap)t.diag.tahap=[];return t.diag;}
 function dgBox(t){
@@ -2725,7 +2741,7 @@ function setupCard(){
  return'<section class="card stack"><div class="row sb"><h2>Panduan awal ('+done+'/'+L.length+')</h2><button class="linkbtn" data-act="setup-off">Sembunyikan</button></div>'+L.map(function(x){return'<div class="row sb"><span class="small">'+(x[0]?'✅ ':'⬜ ')+x[1]+'</span>'+(x[0]?'':'<button class="btn sm" data-act="setup-go" data-v="'+x[2]+'">Buka</button>')+'</div>';}).join('')+'</section>';}
 function act3(a,el){
  var v=el.dataset.v,i=+el.dataset.i,t;
- if(a==='set-mode'){draft.mode=v==='pasti'?'pasti':'cek';if(draft.mode==='pasti'&&!draft.items.length)draft.items.push(newPart());render();}
+ if(a==='set-mode'){draft.mode=v==='jual'?'jual':(v==='cek'?'cek':'pasti');if(draft.mode!=='cek'&&!draft.items.length)draft.items.push(newPart());render();}
  else if(a==='dg-add'){t=findTx(v);if(!t)return;dgOf(t).tahap.push({t:'',est:'',cost:'',ok:false});put('tx',t);render();}
  else if(a==='dg-rm'){t=findTx(v);if(!t)return;dgOf(t).tahap.splice(i,1);put('tx',t);render();}
  else if(a==='dg-apply'){t=findTx(v);if(t)dgApply(t);}
@@ -3075,6 +3091,7 @@ function thanks(){return'Terima kasih atas kepercayaan Bapak/Ibu 🙏';}
 function msgText1(t,type){
  var c=calc(t),w=warr(t),dev=unitDesc(t),H=waHead(t),F=waFoot(),no=t.no,T3=TT(),m;
  var card=function(rows){return LN+'\n'+rows.filter(Boolean).join('\n')+'\n'+LN;};
+ if(type==='terima'&&t.kind==='jual')return H+'🛍️ *NOTA PENJUALAN*\n📦 '+dev+'\n\n'+card(['🧾 No. Nota : '+no,'📅 Tanggal : '+fdate(t.date),'💰 Total : *'+rp(c.total)+'*','💳 Pembayaran : '+(t.pay||'Tunai')+' (✅ Lunas)',+t.warrantyDays>0?'🛡️ Garansi : '+t.warrantyDays+' hari':''])+'\n\n*Rincian*\n'+itemL(t)+'\n\nTerima kasih telah berbelanja di '+cfg.shop+'.\n\n'+thanks()+F;
  if(type==='terima'){var has=(t.items||[]).length;
   m=H+'📥 *UNIT DITERIMA*\n📱 '+dev+'\n\n'+card(['🧾 No. Nota : '+no,'📅 Tanggal : '+fdate(t.date),t.complaint?'🔧 Keluhan : '+t.complaint:''].concat(has?payRows(t):[]))+'\n\n'+
    (has?'*Rincian pekerjaan*\n'+itemL(t)+'\n\n💰 Estimasi biaya : *'+rp(c.total)+'*':'🔍 Unit kami periksa lebih dulu. Biaya kami sampaikan setelah pemeriksaan dan *baru dikerjakan setelah Bapak/Ibu setuju*.')+
@@ -3461,7 +3478,7 @@ function absProofCard(){
 function absAdminCard(){return absAdminCard0()+absProofCard();}
 function vAbsenOwner(){return'<section class="card stack">'+geoBox()+'</section><section class="card"><span class="small muted">Rekap kehadiran seluruh tim. Owner bisa mengisi/mengoreksi hadir, izin, sakit, atau alpa tiap karyawan.</span></section>'+absAdminCard();}
 /* ===== v10.19: pembaruan otomatis dari GitHub ===== */
-var APP_VER='10.38';
+var APP_VER='10.39';
 function verOf(h){var m=/APP_VER='([^']+)'/.exec(h||'');return m?m[1]:'';}
 var updBusy=false,updLast=0;
 function applyUpdate(){
@@ -3878,7 +3895,7 @@ function stkPicker(it,i){
 function partCostCell(it,i){
  if(it.type!=='part')return'';
  if(isFront()&&it.sid)return'<span class="small muted" style="align-self:end">Modal otomatis dari stok</span>';
- return'<label class="f">Modal'+moneyBox('id="it-'+i+'-cost" data-i="'+i+'" data-k="cost"',it.cost)+'</label>';}
+ return'<label class="f">'+(draft.mode==='jual'?'Modal (harga beli)':'Modal part')+moneyBox('id="it-'+i+'-cost" data-i="'+i+'" data-k="cost"',it.cost)+'</label>';}
 function pickStock(i,sid){
  var it=draft.items[i];if(!it)return;
  if(!sid){delete it.sid;render();return;}
