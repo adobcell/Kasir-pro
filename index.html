@@ -3478,7 +3478,7 @@ function absProofCard(){
 function absAdminCard(){return absAdminCard0()+absProofCard();}
 function vAbsenOwner(){return'<section class="card stack">'+geoBox()+'</section><section class="card"><span class="small muted">Rekap kehadiran seluruh tim. Owner bisa mengisi/mengoreksi hadir, izin, sakit, atau alpa tiap karyawan.</span></section>'+absAdminCard();}
 /* ===== v10.19: pembaruan otomatis dari GitHub ===== */
-var APP_VER='10.39';
+var APP_VER='10.40';
 function verOf(h){var m=/APP_VER='([^']+)'/.exec(h||'');return m?m[1]:'';}
 var updBusy=false,updLast=0;
 function applyUpdate(){
@@ -3778,6 +3778,15 @@ function laMemCard(){
    return'<div class="small" style="border-top:1px solid var(--line,#ddd);padding:8px 0;display:grid;gap:4px"><div><b>'+esc(x.nama)+'</b> <span class="badge '+(x.aktif?(x.e&&x.sisa<=7?'warn':'good'):'bad')+'">'+(x.aktif?(x.e&&x.sisa<=7?'Segera habis':'Aktif'):'Kedaluwarsa')+'</span></div><span class="muted">'+esc(x.hwid)+' · '+esc(x.paket)+' · '+(x.aktif?esc(left):'berakhir '+esc(laFmt(x.e)))+(x.wa?' · '+esc(x.wa):'')+(x.n?' · '+x.n+'x diterbitkan ulang':'')+'</span><div class="row"><button class="btn sm" data-act="la-ren" data-v="'+i+'">Perpanjang</button></div></div>';}).join('');}
  h+='<div class="row"><button class="btn sm" data-act="la-memload"'+(LA.memBusy?' disabled':'')+'>Muat ulang daftar</button></div></section>';
  return h;}
+function laParse(t){t=String(t||'');var h=/KS-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}/i.exec(t);if(!h)return null;
+ var nm='',m=/Nama\s*:\s*([^\n\r]+)/i.exec(t);if(m)nm=m[1].trim();else{m=/saya\s*\(([^)]+)\)/i.exec(t);if(m)nm=m[1].trim();}
+ var wa='';m=/(?:WA|WhatsApp)(?:\s*saya)?\s*:\s*(\+?[0-9][0-9\s-]{7,})/i.exec(t);if(m)wa=m[1].replace(/[^0-9+]/g,'');
+ var pk=/trial/i.test(t)?'trial':(/beli|membeli|perpanjang/i.test(t)?'bulan':'');
+ return{hw:h[0].toUpperCase(),nm:nm,wa:wa,pk:pk};}
+function laMsg(){var p=LA.last;if(!p||!LA.key)return'';var L='━━━━━━━━━━━━━━',days=p.e?Math.max(1,Math.round((p.e-p.i)/864e5)):0;
+ return'Halo *'+p.n+'* 👋\n\nLisensi *Kasir Servis Pro* Anda sudah siap ✅\n'+L+'\n📦 Paket : '+(LA_PLAN[p.p]||p.p)+'\n'+((+p.j||1)>1?'👥 Jatah : '+p.j+' perangkat (lisensi toko)\n':'🖥️ HWID : '+p.h+'\n')+'📅 Berlaku sampai : '+laFmt(p.e)+(days?' ('+days+' hari)':'')+'\n'+L+
+  '\n\n*Cara aktivasi*\n1️⃣ Salin *seluruh* kode di bawah (tekan lama › Salin)\n2️⃣ Buka aplikasi Kasir Servis Pro\n3️⃣ Tempel di kolom kode, lalu tekan *Aktifkan*\n\n🔑 *KODE LISENSI*\n'+LA.key+'\n\n'+
+  ((+p.j||1)>1?'Kode ini untuk toko Anda dan dapat dipakai di maksimal '+p.j+' perangkat.':'Kode hanya berlaku untuk perangkat dengan HWID di atas.')+' Mohon tidak dibagikan ke orang lain. Terima kasih 🙏';}
 function laCard(){
  if(!isAdmin())return'<section class="card"><p class="muted">Hanya Owner yang dapat membuat kode lisensi.</p></section>';
  laInit();
@@ -3787,6 +3796,7 @@ function laCard(){
  else h+='<span class="badge warn">'+(LA.has===null?'Memeriksa…':'Belum ada kunci')+'</span><label class="f">Pilih file KUNCI-PRIVAT-ADMIN.json<input id="la-kf" type="file" accept=".json,application/json"></label>';
  h+='</section>';
  h+='<section class="card stack"><h3 style="margin:0">2. Buat kode</h3>'+
+ '<label class="f">Tempel pesan permintaan dari member (opsional)<textarea id="la-paste" rows="4" placeholder="Tempel pesan WhatsApp dari member di sini. HWID, nama, WA, dan paket terisi otomatis.">'+esc(LA.paste||'')+'</textarea></label>'+
  '<label class="f">HWID perangkat (dari layar aktivasi member)<input id="la-hw" value="'+esc(LA.hw)+'" placeholder="KS-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off"></label>'+
  '<label class="f">Nama pelanggan / bengkel<input id="la-nm" value="'+esc(LA.nm)+'" autocomplete="off"></label>'+
  '<label class="f">No. WhatsApp pelanggan (opsional)<input id="la-wa" value="'+esc(LA.wa)+'" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="off"></label>'+
@@ -3796,13 +3806,14 @@ function laCard(){
  (cfg.ownerPinH?'<label class="f">PIN Owner<input id="la-pin" type="password" inputmode="numeric" value="'+esc(LA.pin)+'" autocomplete="off"></label>':'')+
  '<div class="row"><button class="btn pri" data-act="la-gen"'+(LA.has?'':' disabled')+'>Buat &amp; terbitkan kode</button></div>'+
  (LA.msg?'<p class="small" style="margin:0;color:var(--'+(LA.err?'bad':'good')+',inherit)">'+esc(LA.msg)+'</p>':'');
- if(LA.key)h+='<textarea id="la-ko" readonly rows="5" style="width:100%;font-family:monospace;font-size:11px">'+esc(LA.key)+'</textarea><div class="row"><button class="btn sm pri" data-act="la-copy">Salin kode</button><button class="btn sm" data-act="la-wa">Kirim lewat WhatsApp</button></div>';
+ if(LA.key&&LA.last)h+='<div class="sect">Pesan siap kirim ke member</div><textarea id="la-msg" readonly rows="15" style="width:100%;font-size:12px">'+esc(laMsg())+'</textarea><div class="row"><button class="btn pri" data-act="la-wa">Kirim ke WhatsApp member</button><button class="btn sm" data-act="la-copymsg">Salin pesan lengkap</button><button class="btn sm" data-act="la-copy">Salin kode saja</button></div><textarea id="la-ko" readonly rows="3" style="width:100%;font-family:monospace;font-size:11px">'+esc(LA.key)+'</textarea>';
  h+='</section>';
  h+=laMemCard();
  var H=laHist().slice().reverse().slice(0,20);
  h+='<section class="card stack"><h3 style="margin:0">Riwayat di perangkat ini</h3>'+(H.length?H.map(function(r){return'<div class="small" style="border-top:1px solid var(--line,#ddd);padding:6px 0"><b>'+esc(r.n)+'</b> · '+esc(LA_PLAN[r.p]||r.p)+'<br><span class="muted">'+esc(r.h)+((r.j||1)>1?' · jatah '+r.j:'')+' · berlaku sampai '+esc(laFmt(r.e))+'</span></div>';}).join('')+'<div class="row"><button class="btn sm" data-act="la-csv">Unduh CSV</button></div>':'<p class="muted small" style="margin:0">Belum ada kode yang diterbitkan dari perangkat ini.</p>')+'</section>';
  return h;}
 document.addEventListener('input',function(e){var t=e.target;if(!t||!t.id||t.id.indexOf('la-')!==0)return;
+ if(t.id==='la-paste'){LA.paste=t.value;var r=laParse(t.value);if(r&&(r.hw!==LA.hw||(r.nm&&r.nm!==LA.nm)||(r.wa&&r.wa!==LA.wa)||(r.pk&&r.pk!==LA.pk))){LA.hw=r.hw;if(r.nm)LA.nm=r.nm;if(r.wa)LA.wa=r.wa;if(r.pk)LA.pk=r.pk;LA.key='';LA.last=null;LA.err=false;LA.msg='Terisi otomatis dari pesan member. Periksa lalu tekan Buat & terbitkan kode.';render();}return;}
  var m={'la-hw':'hw','la-nm':'nm','la-wa':'wa','la-dy':'dy','la-pin':'pin','la-j':'j'}[t.id];if(m)LA[m]=t.value;});
 document.addEventListener('change',function(e){var t=e.target;if(!t||!t.id)return;
  if(t.id==='la-pk'){LA.pk=t.value;render();}
@@ -3817,9 +3828,9 @@ document.addEventListener('click',function(e){
  if(a==='la-ren'){var m=LA.mem&&LA.mem[+b.dataset.v];if(m){LA.hw=m.hwid;LA.nm=m.nama;LA.wa=m.wa||'';LA.pk='bulan';LA.key='';LA.msg='Data member diisi. Pilih paket lalu terbitkan kode baru.';LA.err=false;render();window.scrollTo(0,0);}return;}
  if(a==='la-forget'){laDel().then(function(){LA.has=false;LA.msg='Kunci dihapus dari perangkat ini.';LA.err=false;LA.key='';render();});return;}
  if(a==='la-copy'){var t=document.getElementById('la-ko');if(!t)return;try{navigator.clipboard.writeText(t.value).then(function(){toast('Kode disalin.');},function(){t.select();});}catch(x){t.select();}return;}
- if(a==='la-wa'){if(!LA.last)return;var n=String(LA.wa||'').replace(/\D/g,'');if(n.indexOf('0')===0)n='62'+n.slice(1);
-  var tx='Halo '+LA.last.n+', berikut kode lisensi Kasir Servis Pro ('+(LA_PLAN[LA.last.p]||LA.last.p)+', berlaku sampai '+laFmt(LA.last.e)+').\nSalin seluruh kode di bawah, lalu tempel di layar aktivasi:\n\n'+LA.key;
-  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(tx),'_blank');return;}
+ if(a==='la-copymsg'){var mm=laMsg();if(!mm)return;try{navigator.clipboard.writeText(mm).then(function(){toast('Pesan lengkap disalin. Tinggal tempel di WhatsApp.');},function(){var q=document.getElementById('la-msg');if(q)q.select();});}catch(x){var q2=document.getElementById('la-msg');if(q2)q2.select();}return;}
+ if(a==='la-wa'){if(!LA.last)return;var n=String(LA.wa||'').replace(/\D/g,'');if(n.indexOf('0')===0)n='62'+n.slice(1);else if(n.indexOf('8')===0)n='62'+n;
+  window.open('https://wa.me/'+(n?n:'')+'?text='+encodeURIComponent(laMsg()),'_blank');return;}
  if(a==='la-csv'){var H=laHist(),csv='Tanggal terbit,Nama,HWID,Paket,Jatah perangkat,Berlaku sampai,WhatsApp\n'+H.map(function(r){return[new Date(r.i).toISOString().slice(0,10),r.n,r.h,r.p,r.j||1,r.e?new Date(r.e).toISOString().slice(0,10):'seumur hidup',r.wa||''].map(function(v){return'"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
   var u=URL.createObjectURL(new Blob([csv],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='riwayat-lisensi.csv';l.click();return;}
  if(a==='la-gen'){

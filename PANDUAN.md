@@ -95,6 +95,12 @@ Isian di Input Data (semua opsional, cukup ketuk): kunci layar (tombol Tidak ada
 - Owner mengirim jatah ke server otomatis saat membuka Atur › Perangkat setelah login. Server di Google Sheet/Cara 3 yang menegakkan batas ini; untuk Code.gs perlu versi v10.31 (tempel Code.gs terbaru lalu Deploy versi baru).
 - Batas: lisensi tetap diperiksa di perangkat dan bisa diakali oleh yang paham teknis. Kode toko sebaiknya hanya dibagikan ke staf.
 
+**Alur salin-tempel (v10.40):**
+1. Member menekan *Daftar trial* atau *Beli* di layar aktivasi. WhatsApp terbuka berisi pesan rapi: nama, WA, HWID, dan paket. Member tinggal menekan Kirim.
+2. Owner: Atur › Lisensi › **Tempel pesan permintaan dari member**. HWID, nama, WA, dan paket (trial atau Pro) terisi otomatis. Periksa, isi PIN bila diminta, lalu **Buat & terbitkan kode**.
+3. Muncul **pesan siap kirim** berisi paket, masa berlaku, cara aktivasi, dan kode. Tekan **Kirim ke WhatsApp member** (atau **Salin pesan lengkap** lalu tempel sendiri).
+4. Member boleh menyalin **seluruh pesan** itu dan menempelkannya di kolom kode. Aplikasi mengambil kodenya sendiri.
+
 ## L. Pakai di PC / laptop
 1. **Browser:** Chrome atau Edge (Firefox dan Safari tidak mendukung cetak Bluetooth).
 2. **Pasang sebagai aplikasi:** klik ikon pasang di ujung kolom alamat, atau menu ⋮ › Cast, save, and share › **Install page as app**. Aplikasi punya ikon sendiri dan bisa disematkan ke taskbar. Di layar login PC juga ada kartu petunjuk dan tombol **Pasang sekarang**.
@@ -140,3 +146,4 @@ Isian di Input Data (semua opsional, cukup ketuk): kunci layar (tombol Tidak ada
 - v10.37: Pengingat **Tutup buku** di beranda Owner (tab Input) bila ada bulan lalu yang belum ditutup, lengkap dengan peringatan unit proses, belum diambil, dan nota belum lunas. Tombol **Buka Tutup buku** langsung ke bulan itu. Penutupan tetap manual dengan PIN Owner.
 - v10.38: Katalog harga: kategori baru **IC · Micro-soldering** (reball/reflow IC CPU, repair/ganti IC eMMC, IC UFS, IC Power/PMIC, mati total berat) dan laptop (reball CPU/GPU, flash/ganti IC BIOS). Item baru otomatis ditambahkan ke katalog yang sudah ada saat Owner membuka aplikasi; harga yang sudah Anda ubah tidak ditimpa. Tampilan katalog berkelompok per kategori, dan teks WhatsApp dibuat per baris level agar mudah dibaca.
 - v10.39: Input Data kini punya **Nota service** (harga deal pelanggan, modal part, laba bersih dibagi hasil; opsi *Harga belum ada, cek dulu*) dan **Nota penjualan** (jual part, aksesori, HP second, langsung lunas, tanpa bagi hasil teknisi). Tidak perlu memperbarui Code.gs.
+- v10.40: Pesan permintaan lisensi dari member dirapikan. Owner cukup menempel pesan itu, lalu terbit pesan balasan siap kirim berisi kode. Kode boleh ditempel bersama seluruh pesan.
