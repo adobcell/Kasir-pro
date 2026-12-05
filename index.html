@@ -349,7 +349,7 @@ var HEAD={
 
 function defaultCfg(){return{id:'main',shop:'ADOB CELL',addr:'',phone:'',warrantyDays:30,
  terms:'Garansi tidak berlaku untuk kerusakan akibat terjatuh, terkena cairan, segel rusak, atau pembongkaran oleh pihak lain.',
- paid:{},rajinCheck:{},adminUnitFee:4000,adminOmzetRate:1,rajinRate:2,ownerPhone:'',ownerPinH:'',sopRev:0,sopDays:30,
+ paid:{},rajinCheck:{},adminUnitFee:4000,adminOmzetRate:1,rajinRate:2,zakatRate:2.5,ownerPhone:'',ownerPinH:'',sopRev:0,sopDays:30,
  staff:[{id:'adm',name:'Admin Depan',role:'admin',base:1500000,share:0,fee:0},
   {id:'t-int',name:'Teknisi 1',role:'interface',base:0,share:30,fee:2},
   {id:'t-exp',name:'Teknisi 2',role:'expert',base:0,share:40,fee:2}]};}
@@ -658,6 +658,7 @@ function monthStats(m){
  a.totalRajinPaid=pr;
  a.payroll=a.base+a.tech+a.adminBonus+pr;
  a.netShop=a.shop-a.base-a.adminBonus-pr-a.exp-a.claimCost;
+ a.zakat=Math.max(0,a.netShop)*(cfg.zakatRate==null?2.5:num(cfg.zakatRate))/100;a.afterZakat=a.netShop-a.zakat;
  a.ratio=a.net>0?a.payroll/a.net:0;
  return a;}
 
@@ -1394,12 +1395,12 @@ function vLaporan(){
  if(!st.nMasuk&&!st.nSelesai&&!st.nBatal&&!st.expN&&!st.claimN)return vTutup()+emptyBlock('Belum ada data di '+mlabel(month),'Laporan terisi otomatis dari nota dan pengeluaran.',true);
  var fixed=st.base+st.exp+st.claimCost,cover=fixed>0?Math.max(0,Math.min(st.shop/fixed,1)):1;
  var cls=st.ratio<=.45?'good':st.ratio<=.6?'warn':'bad',lab=st.ratio<=.45?'Sehat':st.ratio<=.6?'Waspada':'Berat';
- var h='<section class="card"><h3>Laba bersih toko '+mlabel(month)+'</h3><div class="big num '+(st.netShop<0?'neg':'pos')+'" style="margin-top:6px">'+rp(st.netShop)+'</div><span class="muted small">'+st.nSelesai+' unit diambil · omzet '+rp(st.total)+(st.nTunggu?' · '+st.nTunggu+' unit selesai belum diambil (belum dihitung, perkiraan '+rp(st.tungguTotal)+')':'')+'</span></section>';
+ var h='<section class="card"><h3>Laba bersih toko '+mlabel(month)+'</h3><div class="big num '+(st.netShop<0?'neg':'pos')+'" style="margin-top:6px">'+rp(st.netShop)+'</div><span class="muted small">'+st.nSelesai+' unit diambil · omzet '+rp(st.total)+(st.nTunggu?' · '+st.nTunggu+' unit selesai belum diambil (belum dihitung, perkiraan '+rp(st.tungguTotal)+')':'')+'</span>'+(st.zakat>0?'<div class="row sb" style="margin-top:10px"><span>🕌 Zakat toko ('+pct(cfg.zakatRate==null?2.5:cfg.zakatRate)+' dari laba bersih)</span><b class="num">'+rp(Math.round(st.zakat))+'</b></div>':'')+'</section>';
  h+=vTutup()+tgtCard()+pdfCard();
  h+='<section class="card stack"><h2>Aktivitas unit</h2><div class="stats">'+stat('Masuk',st.nMasuk,'')+stat('Masih proses',st.nProses,'warn')+stat('Diambil',st.nSelesai,'good')+stat('Belum diambil',st.nTunggu,'warn')+stat('Batal',st.nBatal,'bad')+'</div><span class="small muted">Masuk &amp; proses dari tanggal masuk; diambil dari tanggal diambil; batal dari tanggal batal.</span></section>';
  h+='<section class="card"><h2>Laba rugi</h2><div class="ledger" style="margin-top:8px">'+lnx('Penjualan jasa',st.jasa)+lnx('Penjualan sparepart',st.partRev)+lnx('Modal sparepart',st.partCost,'',true)+lnx('Laba bersih nota',st.net,'tot')+
   lnx('Bagi hasil teknisi',st.bh,'',true)+lnx('Fee unit teknisi',st.feeAmt,'',true)+lnx('Sisa toko (setelah teknisi)',st.shop,'tot')+
-  lnx('Gaji pokok',st.base,'',true)+lnx('Bonus admin',st.adminBonus,'',true)+lnx('Bonus rajin',st.totalRajinPaid,'',true)+lnx('Pengeluaran toko',st.exp,'',true)+lnx('Klaim garansi disetujui ('+st.claimN+')',st.claimCost,'',true)+lnx('Sisa bersih toko',st.netShop,'tot')+'</div></section>';
+  lnx('Gaji pokok',st.base,'',true)+lnx('Bonus admin',st.adminBonus,'',true)+lnx('Bonus rajin',st.totalRajinPaid,'',true)+lnx('Pengeluaran toko',st.exp,'',true)+lnx('Klaim garansi disetujui ('+st.claimN+')',st.claimCost,'',true)+lnx('Sisa bersih toko',st.netShop,'tot')+(st.zakat>0?lnx('Zakat toko ('+pct(cfg.zakatRate==null?2.5:cfg.zakatRate)+')',Math.round(st.zakat),'',true)+lnx('Sisa setelah zakat',Math.round(st.afterZakat),'tot'):'')+'</div></section>';
  var rows='',tm=0,tp=0,ts=0,tb=0,tn=0,tbh=0,tf=0,tt2=0;
  techs().forEach(function(s){var b=st.byTech[s.id]||{masuk:0,proses:0,selesai:0,batal:0,net:0,bh:0,feeAmt:0,tech:0};
   tm+=b.masuk;tp+=b.proses;ts+=b.selesai;tb+=b.batal;tn+=b.net;tbh+=b.bh;tf+=b.feeAmt;tt2+=b.tech;
@@ -1457,7 +1458,7 @@ function aturBody(){
    '<label class="f">Bagi hasil (% laba bersih)<input id="s-'+s.id+'-share" type="number" step="0.1" min="0" max="100" data-s="'+s.id+'" data-f="share" value="'+num(s.share)+'"></label>'+
    '<label class="f">Fee per unit (% bagian toko)<input id="s-'+s.id+'-fee" type="number" step="0.01" min="0" max="100" data-s="'+s.id+'" data-f="fee" value="'+num(s.fee)+'"></label>')+'</div>'+
    '<span class="muted small">Fee bisa diisi 1, 2, atau 3 (desimal boleh, cth 0,67). Perubahan berlaku untuk nota baru; nota lama memakai % saat dibuat.</span></section>';});
-  h+='<section class="card stack"><h2>Bonus rajin</h2><label class="f">Bonus rajin (% sisa toko, per orang yang dicentang)<input id="c-rajin" type="number" step="0.1" min="0" data-c="rajinRate" value="'+num(cfg.rajinRate)+'"></label></section>'+tgtEditor();
+  h+='<section class="card stack"><h2>Bonus rajin</h2><label class="f">Bonus rajin (% sisa toko, per orang yang dicentang)<input id="c-rajin" type="number" step="0.1" min="0" data-c="rajinRate" value="'+num(cfg.rajinRate)+'"></label></section>'+'<section class="card stack"><h2>Zakat toko</h2><label class="f">Zakat toko (% dari sisa bersih toko tiap bulan, 0 = tidak ditampilkan)<input id="c-zakat" type="number" step="0.1" min="0" max="100" data-c="zakatRate" value="'+(cfg.zakatRate==null?2.5:num(cfg.zakatRate))+'"></label><span class="small muted">Dihitung otomatis dari Sisa bersih toko (setelah gaji, bonus, pengeluaran, dan klaim) dan tampil di Laporan. Ini hanya alat bantu hitung. Soal nisab dan waktu bayar, tanyakan ke ustaz atau lembaga zakat Anda.</span></section>'+tgtEditor();
  }
  if(aturTab==='tampilan'){
   h+='<section class="card stack"><h2>Tema</h2><div class="thms"><button class="thm" data-act="theme" data-v="auto" aria-pressed="'+(PREFS.theme==='auto')+'"><div class="pv" style="background:linear-gradient(90deg,#EBEFEA 50%,#0F1613 50%);color:#888"><b>Aa</b><i style="background:#0B7A5A"></i></div><b class="small">Otomatis</b></button>'+
@@ -3478,7 +3479,7 @@ function absProofCard(){
 function absAdminCard(){return absAdminCard0()+absProofCard();}
 function vAbsenOwner(){return'<section class="card stack">'+geoBox()+'</section><section class="card"><span class="small muted">Rekap kehadiran seluruh tim. Owner bisa mengisi/mengoreksi hadir, izin, sakit, atau alpa tiap karyawan.</span></section>'+absAdminCard();}
 /* ===== v10.19: pembaruan otomatis dari GitHub ===== */
-var APP_VER='10.40';
+var APP_VER='10.41';
 function verOf(h){var m=/APP_VER='([^']+)'/.exec(h||'');return m?m[1]:'';}
 var updBusy=false,updLast=0;
 function applyUpdate(){
@@ -4131,9 +4132,9 @@ function reportHTML(m){
  var st=monthStats(m),cl=closedM(m),dd=DOCS['tb/'+m],T=trendData(6),tt=techs(),low=stkLow();
  function tr(a,b,cls){return'<tr class="'+(cls||'')+'"><td>'+a+'</td><td class="r">'+b+'</td></tr>';}
  var h='<div class="rp"><div class="rp-h"><div><h1>'+esc(cfg.shop)+'</h1><div>'+esc(cfg.addr||'')+(cfg.phone?' · Telp/WA '+esc(cfg.phone):'')+'</div></div><div style="text-align:right"><b>LAPORAN KEUANGAN BULANAN</b><br>'+esc(mlabel(m))+'<br><span>Buku: '+(cl?'DITUTUP '+esc(fdate(dd.closedAt)):'masih terbuka')+'</span></div></div>';
- h+='<h2>1. Ringkasan</h2><table class="kv">'+tr('Unit diambil',st.nSelesai)+tr('Omzet (total nota unit diambil)',rp(st.total))+tr('Laba bersih nota (omzet − modal sparepart)',rp(st.net))+tr('Beban tim (gaji, bagi hasil, bonus)',rp(st.payroll))+tr('Pengeluaran toko + klaim garansi',rp(st.exp+st.claimCost))+tr('<b>Laba bersih toko</b>','<b>'+rp(st.netShop)+'</b>','tot')+'</table>';
+ h+='<h2>1. Ringkasan</h2><table class="kv">'+tr('Unit diambil',st.nSelesai)+tr('Omzet (total nota unit diambil)',rp(st.total))+tr('Laba bersih nota (omzet − modal sparepart)',rp(st.net))+tr('Beban tim (gaji, bagi hasil, bonus)',rp(st.payroll))+tr('Pengeluaran toko + klaim garansi',rp(st.exp+st.claimCost))+tr('<b>Laba bersih toko</b>','<b>'+rp(st.netShop)+'</b>','tot')+(st.zakat>0?tr('Zakat toko ('+pct(cfg.zakatRate==null?2.5:cfg.zakatRate)+')',rp(Math.round(st.zakat))):'')+'</table>';
  if(st.nTunggu)h+='<p class="note">Catatan: '+st.nTunggu+' unit berstatus Selesai belum diambil (perkiraan '+rp(st.tungguTotal)+') belum dihitung sebagai pendapatan.</p>';
- h+='<h2>2. Laba rugi</h2><table class="kv">'+tr('Penjualan jasa',rp(st.jasa))+tr('Penjualan sparepart',rp(st.partRev))+tr('Modal sparepart','− '+rp(st.partCost))+tr('<b>Laba bersih nota</b>','<b>'+rp(st.net)+'</b>','tot')+tr('Bagi hasil teknisi','− '+rp(st.bh))+tr('Fee unit teknisi','− '+rp(st.feeAmt))+tr('<b>Sisa toko (setelah teknisi)</b>','<b>'+rp(st.shop)+'</b>','tot')+tr('Gaji pokok admin','− '+rp(st.base))+tr('Bonus admin','− '+rp(st.adminBonus))+tr('Bonus rajin','− '+rp(st.totalRajinPaid))+tr('Pengeluaran toko','− '+rp(st.exp))+tr('Klaim garansi / refund ('+st.claimN+')','− '+rp(st.claimCost))+tr('<b>Sisa bersih toko</b>','<b>'+rp(st.netShop)+'</b>','tot')+'</table>';
+ h+='<h2>2. Laba rugi</h2><table class="kv">'+tr('Penjualan jasa',rp(st.jasa))+tr('Penjualan sparepart',rp(st.partRev))+tr('Modal sparepart','− '+rp(st.partCost))+tr('<b>Laba bersih nota</b>','<b>'+rp(st.net)+'</b>','tot')+tr('Bagi hasil teknisi','− '+rp(st.bh))+tr('Fee unit teknisi','− '+rp(st.feeAmt))+tr('<b>Sisa toko (setelah teknisi)</b>','<b>'+rp(st.shop)+'</b>','tot')+tr('Gaji pokok admin','− '+rp(st.base))+tr('Bonus admin','− '+rp(st.adminBonus))+tr('Bonus rajin','− '+rp(st.totalRajinPaid))+tr('Pengeluaran toko','− '+rp(st.exp))+tr('Klaim garansi / refund ('+st.claimN+')','− '+rp(st.claimCost))+tr('<b>Sisa bersih toko</b>','<b>'+rp(st.netShop)+'</b>','tot')+(st.zakat>0?tr('Zakat toko ('+pct(cfg.zakatRate==null?2.5:cfg.zakatRate)+')','− '+rp(Math.round(st.zakat)))+tr('<b>Sisa setelah zakat</b>','<b>'+rp(Math.round(st.afterZakat))+'</b>','tot'):'')+'</table>';
  var rows='';tt.forEach(function(s){var b=st.byTech[s.id]||{masuk:0,proses:0,selesai:0,batal:0,net:0,bh:0,feeAmt:0,tech:0};rows+='<tr><td>'+esc(s.name)+' ('+pct(s.share)+' + fee '+pct(s.fee)+')</td><td class="r">'+b.masuk+'</td><td class="r">'+b.selesai+'</td><td class="r">'+b.batal+'</td><td class="r">'+nm(b.net)+'</td><td class="r">'+nm(b.bh)+'</td><td class="r">'+nm(b.feeAmt)+'</td><td class="r"><b>'+nm(b.tech)+'</b></td></tr>';});
  h+='<h2>3. Kinerja teknisi</h2><table class="grid"><thead><tr><th>Teknisi</th><th class="r">Masuk</th><th class="r">Diambil</th><th class="r">Batal</th><th class="r">Laba bersih</th><th class="r">Bagi hasil</th><th class="r">Fee</th><th class="r">Total</th></tr></thead><tbody>'+rows+'</tbody></table>';
  var ar='';cfg.staff.forEach(function(s){var S=absStat(s.id,m);ar+='<tr><td>'+esc(s.name)+'</td><td class="r">'+(S.hadir+S.telat)+'</td><td class="r">'+S.telat+'</td><td class="r">'+S.izin+'</td><td class="r">'+S.sakit+'</td><td class="r">'+S.alpa+'</td><td class="r">'+(cfg.rajinCheck&&cfg.rajinCheck[m+'|'+s.id]?'Ya':'—')+'</td></tr>';});
@@ -4351,6 +4352,7 @@ document.addEventListener('change',function(e){
  else if(ds.c){var k2=ds.c;
   if(k2==='ownerPinOld'){PINOLD=el.value;return;}
   if(k2==='ownerPin'){var pv=el.value.trim();if(pv){if(!/^\d{4,8}$/.test(pv)){toast('PIN harus 4–8 angka.');el.value='';return;}if(cfg.ownerPinH&&!ownerOK(PINOLD)){toast('PIN lama salah. PIN tidak diganti.');el.value='';return;}cfg.ownerPinH=hashPin(pv);PINOLD='';logAct('PIN Owner diganti','');toast('PIN Owner disimpan.');}}
+  else if(k2==='zakatRate')cfg.zakatRate=Math.max(0,Math.min(100,num(el.value)));
   else if(k2==='warrantyDays'||k2==='adminOmzetRate'||k2==='rajinRate'||k2==='sopDays')cfg[k2]=Math.max(0,Math.round(num(el.value)));
   else if(k2==='shop')cfg.shop=el.value.trim()||cfg.shop;
   else cfg[k2]=el.value.trim();
